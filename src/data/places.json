@@ -1,0 +1,11 @@
+{
+  "Kathmandu": { "lat": 27.7172, "lng": 85.324, "label": [0, -8], "valley": true },
+  "Pokhara": { "lat": 28.2096, "lng": 83.9856, "label": [-30, 0] },
+  "Solukhumbu": { "lat": 27.5046, "lng": 86.5857 },
+  "Gorkha": { "lat": 28.0, "lng": 84.6333, "label": [20, -4] },
+  "Chitwan": { "lat": 27.5291, "lng": 84.3542, "label": [0, 30] },
+  "Bhaktapur": { "lat": 27.671, "lng": 85.4298, "label": [48, -2], "valley": true },
+  "Lalitpur": { "lat": 27.6588, "lng": 85.3247, "label": [-52, 14], "valley": true },
+  "Sindhupalchowk": { "lat": 27.775, "lng": 85.714, "label": [52, -28] },
+  "Tanahun": { "lat": 27.9712, "lng": 84.2655, "label": [-20, 30] }
+}
