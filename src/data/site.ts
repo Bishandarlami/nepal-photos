@@ -4,11 +4,11 @@ export const site = {
   bio: "I'm a photographer based in Kathmandu. Thanks for checking out the site!",
   // your live address, e.g. 'https://you.github.io/photos' (no slash at the end).
   // Link previews on WhatsApp, LinkedIn etc. need it.
-  url: '',
+  url: 'https://nepal-photos.vercel.app',
   tagline: 'Nepal Visual Archive',
   portfolio: '', // e.g. 'https://your-main-site.com'
-  instagram: '', // e.g. 'https://www.instagram.com/bishan_darlami_magar/'
-  email: '' // e.g. 'bishanthapa.magarsep23@cps.edu.np'
+  instagram: 'https://www.instagram.com/bishan_darlami_magar/', // e.g. 'https://www.instagram.com/bishan_darlami_magar/'
+  email: 'bishanthapa.magarsep23@cps.edu.np' // e.g. 'bishanthapa.magarsep23@cps.edu.np'
 };
 
 export const contactLinks = [
