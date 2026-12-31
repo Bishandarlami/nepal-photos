@@ -5,30 +5,24 @@ import { useTheme } from '../theme';
 
 /** Header + footer around every page except the map */
 export function PageShell({
-  subtitle,
-  view,
+  bare,
   children
 }: {
-  subtitle?: string;
-  view?: 'grid';
+  /** the page brings its own spacing */
+  bare?: boolean;
   children: React.ReactNode;
 }) {
   const { theme, toggle } = useTheme();
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div id="top" className="flex min-h-svh flex-col">
       <div className="[&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-        <SiteHeader
-          theme={theme}
-          onToggleTheme={toggle}
-          subtitle={subtitle}
-          view={view}
-        />
+        <SiteHeader theme={theme} onToggleTheme={toggle} />
       </div>
-      <main className="grow px-5 pb-16 sm:px-8">{children}</main>
-      <div className="px-5 py-4 sm:px-8">
-        <SiteFooter />
-      </div>
+      <main className={bare ? 'grow' : 'grow px-6 pb-16 pt-6 md:px-10'}>
+        {children}
+      </main>
+      <SiteFooter />
     </div>
   );
 }

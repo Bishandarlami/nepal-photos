@@ -4,6 +4,8 @@ import path from 'path';
 import exifr from 'exifr';
 import { imageSize } from 'image-size';
 import places from '@/data/places.json';
+import { tags } from '@/data/tags';
+import { provinceAt } from '@/lib/map/geo';
 import { Album, Photo } from '@/types';
 import { titleToSlug } from './slug';
 
@@ -46,9 +48,12 @@ async function readExif(file: Buffer) {
       'FocalLength',
       'FNumber',
       'ExposureTime',
-      'ISO'
+      'ISO',
+      'Model',
+      'LensModel',
+      'DateTimeOriginal'
     ]);
-    if (!data) return null;
+    if (!data) return { exif: null };
     const { FocalLength, FNumber, ExposureTime, ISO } = data;
     const parts = [
       FocalLength && `${Math.round(FocalLength)}mm`,
@@ -59,9 +64,40 @@ async function readExif(file: Buffer) {
           : `${ExposureTime}s`),
       ISO && `ISO ${ISO}`
     ].filter(Boolean);
-    return parts.length ? parts.join(' • ') : null;
+    const taken = data.DateTimeOriginal;
+    return {
+      exif: parts.length ? parts.join(' • ') : null,
+      camera: data.Model ? String(data.Model).trim() : undefined,
+      lens: data.LensModel ? String(data.LensModel).trim() : undefined,
+      date:
+        taken instanceof Date && !isNaN(taken.getTime())
+          ? taken.toISOString().slice(0, 10)
+          : undefined
+    };
   } catch {
-    return null;
+    return { exif: null };
+  }
+}
+
+/** keywords and descriptions saved inside the file by editing apps */
+async function readKeywords(file: Buffer) {
+  try {
+    const data = await exifr.parse(file, {
+      iptc: true,
+      xmp: true,
+      mergeOutput: true
+    });
+    return [
+      data?.Keywords,
+      data?.subject,
+      data?.ImageDescription,
+      data?.Caption
+    ]
+      .flat()
+      .filter(word => typeof word === 'string')
+      .join(' ');
+  } catch {
+    return '';
   }
 }
 
@@ -82,12 +118,27 @@ async function readPhotos(folder: string, place: string) {
       if (!size.width || !size.height) continue;
       // phone photos are often stored sideways, with a "rotate me" flag
       const rotated = (size.orientation ?? 1) >= 5;
+      const details = await readExif(buffer);
+      const spot = (places as Record<string, Place>)[place];
+      const words = [
+        place,
+        provinceAt(spot.lng, spot.lat),
+        file.replace(IMAGE_FILE, ''),
+        details.date?.slice(0, 4),
+        details.camera,
+        tags[`${folder}/${file}`],
+        await readKeywords(buffer)
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       photos.push({
         url: `${BASE_PATH}/pictures/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`,
         width: rotated ? size.height : size.width,
         height: rotated ? size.width : size.height,
         place,
-        exif: await readExif(buffer)
+        ...details,
+        words
       });
     } catch {
       console.warn(`Skipped ${folder}/${file}: could not read the image`);
@@ -107,7 +158,8 @@ function toAlbum(name: string, place: Place, photos: Array<Photo>): Album {
     date: place.date ?? null,
     description: place.description ?? null,
     photoCount: photos.length,
-    cover: photos[0]?.url ?? null
+    cover: photos[0]?.url ?? null,
+    previews: photos.slice(0, 4).map(photo => photo.url)
   };
 }
 

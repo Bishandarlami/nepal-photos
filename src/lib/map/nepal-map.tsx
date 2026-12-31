@@ -29,26 +29,34 @@ const RAISE = 1.1;
 /** name tag positions on phones, where only these show until you zoom in */
 const PHONE_LABELS: Record<string, number[]> = {
   Pokhara: [-28, -6],
-  'Kathmandu Valley': [4, -34],
+  'Kathmandu Valley': [28, -34],
   Solukhumbu: [-10, 40]
+};
+
+/** name tag positions on larger screens before zooming in */
+const WIDE_LABELS: Record<string, number[]> = {
+  Pokhara: [-52, -10],
+  Gorkha: [30, -22],
+  Tanahun: [-58, 30],
+  Chitwan: [-6, 46]
 };
 
 const COLORS = {
   dark: {
-    land: '#181a20',
-    side: '#0f1115',
-    edge: '#3d4455',
-    active: '#2e2215',
-    activeEdge: '#d97706',
-    accent: '#f59e0b'
+    land: '#2b2a27',
+    side: '#1f1e1c',
+    edge: '#57544c',
+    active: '#46291f',
+    activeEdge: '#D16A4E',
+    accent: '#D16A4E'
   },
   light: {
-    land: '#e9e5dc',
-    side: '#cfc9bd',
-    edge: '#a8a195',
-    active: '#e8a08f',
-    activeEdge: '#c2452b',
-    accent: '#c2452b'
+    land: '#E9E4DA',
+    side: '#cdc6b8',
+    edge: '#a9a294',
+    active: '#e2ad9d',
+    activeEdge: '#C65338',
+    accent: '#C65338'
   }
 };
 type Colors = (typeof COLORS)[Theme];
@@ -65,12 +73,14 @@ function District({
   district,
   active,
   colors,
-  onHover
+  onHover,
+  onPick
 }: {
   district: (typeof districts)[number];
   active: boolean;
   colors: Colors;
   onHover: (name?: string) => void;
+  onPick: (province: string) => void;
 }) {
   const depth = BELT_DEPTH[district.belt];
   const shapes = useMemo(
@@ -107,6 +117,11 @@ function District({
         onHover(district.province);
       }}
       onPointerOut={() => onHover(undefined)}
+      onClick={event => {
+        event.stopPropagation();
+        // a drag to turn the map is not a click
+        if (event.delta < 4) onPick(district.province);
+      }}
     >
       <extrudeGeometry
         args={[
@@ -148,6 +163,7 @@ function PinMarker({
   spot,
   active,
   cluster,
+  note,
   colors,
   onHover,
   onSelect
@@ -155,6 +171,8 @@ function PinMarker({
   spot: Spot;
   active: boolean;
   cluster?: boolean;
+  /** extra words on the name tag */
+  note?: string;
   colors: Colors;
   onHover: (title?: string) => void;
   onSelect: (title: string) => void;
@@ -204,7 +222,7 @@ function PinMarker({
       const tag = label.current.getBoundingClientRect();
       const header = document.querySelector('header')!.getBoundingClientRect();
       label.current.style.visibility =
-        tag.top < header.bottom + 8 || tag.bottom > innerHeight - 90
+        tag.top < header.bottom + 8 || tag.bottom > innerHeight - 110
           ? 'hidden'
           : 'visible';
     }
@@ -221,8 +239,10 @@ function PinMarker({
   useEffect(() => () => void (document.body.style.cursor = 'auto'), []);
 
   const showTag = !phone || active || near || spot.title in PHONE_LABELS;
-  const [tagX, tagY] =
-    phone && !near ? (PHONE_LABELS[spot.title] ?? spot.label) : spot.label;
+  // in the wide view the central names are pushed apart so they don't crowd
+  const [tagX, tagY] = near
+    ? spot.label
+    : ((phone ? PHONE_LABELS : WIDE_LABELS)[spot.title] ?? spot.label);
 
   return (
     <group position={anchor}>
@@ -264,11 +284,12 @@ function PinMarker({
           onMouseEnter={enter}
           onMouseLeave={leave}
           style={{ translate: `${tagX}px ${tagY}px` }}
-          className={`pointer-events-auto -translate-y-1/2 whitespace-nowrap border bg-black/75 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white backdrop-blur-md
-            ${active ? 'border-amber-400' : 'border-white/15'}
+          className={`pointer-events-auto -translate-y-1/2 whitespace-nowrap border bg-[#242321] px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-[#F2EFE7]
+            ${active ? 'border-accent' : 'border-white/40'}
             ${showTag ? '' : 'hidden'}`}
         >
           {spot.title}
+          {note && <span className="ml-1.5 text-white/60 max-sm:hidden">{note}</span>}
         </button>
       </Html>
     </group>
@@ -424,6 +445,8 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
   const [hoveredProvince, setHoveredProvince] = useState<string>();
   const [resetKey, setResetKey] = useState(0);
   const [split, setSplit] = useState(false);
+  // the how-to line goes away once the map has been moved
+  const [touched, setTouched] = useState(false);
 
   const valley = useMemo<Spot | undefined>(() => {
     const members = albums.filter(album => album.valley);
@@ -444,6 +467,7 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
     spot => spot.title === (hoveredTitle ?? selectedTitle)
   );
   const selectedAlbum = albums.find(album => album.title === selectedTitle);
+  const preview = albums.find(album => album.title === active?.title);
 
   const visible: Array<Spot> =
     valley && !split
@@ -463,7 +487,7 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
   // one line only: the place if there is one, otherwise the province
   const coords = (at: { lat: number; lng: number }) =>
     `${at.lat.toFixed(4)}° N, ${at.lng.toFixed(4)}° E`;
-  const subtitle = active
+  const readout = active
     ? `${active.title} // ${coords(active)}`
     : hoveredProvince
       ? `${hoveredProvince} Province • ${coords(provinceCentre(hoveredProvince))}`
@@ -478,6 +502,27 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
       setHoveredTitle(undefined);
     }
   };
+
+  // clicking the land chooses a place with photos in that province
+  const pickProvince = (province: string) => {
+    const inside = albums.filter(
+      a => provinceAt(a.lng, a.lat) === province && a.photoCount > 0
+    );
+    const next =
+      inside[(inside.findIndex(a => a.title === selectedTitle) + 1) % inside.length];
+    if (next) setSelectedTitle(next.title);
+  };
+
+  // keep the chosen place in view in the sideways-scrolling strip
+  useEffect(() => {
+    const chip = document.querySelector<HTMLElement>('[data-strip] [aria-pressed="true"]');
+    const strip = chip?.parentElement;
+    if (!chip || !strip) return;
+    strip.scrollTo({
+      left: chip.offsetLeft - (strip.clientWidth - chip.clientWidth) / 2,
+      behavior: 'smooth'
+    });
+  }, [selectedTitle]);
 
   const reset = useCallback(() => {
     setSelectedTitle(undefined);
@@ -494,17 +539,17 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
         onMouseEnter={() => setHoveredTitle(title)}
         onMouseLeave={() => setHoveredTitle(undefined)}
         aria-pressed={on}
-        className={`pointer-events-auto shrink-0 border-b-2 px-3.5 py-2.5 font-mono text-[11px] uppercase tracking-wider transition-colors
-          ${on ? 'border-amber-500 bg-amber-500/10 text-amber-500' : 'border-transparent text-ink/60 hover:bg-ink/5 hover:text-ink'}`}
+        className={`pointer-events-auto shrink-0 border-b-2 min-h-[44px] px-3.5 py-2 font-mono text-xs md:text-[13px] uppercase tracking-wider transition-colors
+          ${on ? 'border-accent bg-accent/10 text-accent' : 'border-transparent text-ink hover:bg-ink/5'}`}
       >
         {index !== undefined && (
-          <span className="mr-1.5 opacity-50">
+          <span className="mr-1.5 text-muted">
             {String(index + 1).padStart(2, '0')}
           </span>
         )}
         {text}
         {count !== undefined && (
-          <span className="ml-1.5 opacity-60">[{count}]</span>
+          <span className="ml-1.5 text-muted">[{count}]</span>
         )}
       </button>
     );
@@ -532,6 +577,7 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
               active={district.province === activeProvince}
               colors={colors}
               onHover={setHoveredProvince}
+              onPick={pickProvince}
             />
           ))}
           {visible.map(spot => (
@@ -539,6 +585,11 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
               key={spot.title}
               spot={spot}
               cluster={spot.title === VALLEY}
+              note={
+                spot.title === VALLEY
+                  ? `· ${albums.filter(a => a.valley).length} places`
+                  : undefined
+              }
               active={spot.title === active?.title}
               colors={colors}
               onHover={setHoveredTitle}
@@ -557,6 +608,7 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
           <CameraRig target={selected} resetKey={resetKey} onSplit={setSplit} />
           <OrbitControls
             makeDefault
+            onStart={() => setTouched(true)}
             enablePan={false}
             minDistance={1.2}
             maxDistance={30}
@@ -568,93 +620,103 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
       </div>
 
       {/* The wrappers let clicks and drags through to the map behind */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-page via-page/70 to-transparent pb-4">
-        <SiteHeader
-          theme={theme}
-          onToggleTheme={toggle}
-          subtitle={subtitle}
-          view="map"
-          onReset={reset}
-        />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 [&>header]:bg-page/[0.97]">
+        <SiteHeader theme={theme} onToggleTheme={toggle} />
+        <div className="flex justify-end px-5 pt-3 md:px-10">
+          <button
+            onClick={reset}
+            className="pointer-events-auto border border-line bg-surface px-3.5 py-2 font-mono text-xs uppercase tracking-widest hover:border-accent"
+          >
+            ⟲ Reset view
+          </button>
+        </div>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
-        {selectedAlbum && (
-          <aside className="pointer-events-auto mb-3 ml-auto mr-8 hidden w-64 border border-white/15 bg-[#111317] p-3 text-white shadow-2xl sm:block">
-            <div className="mb-2 flex justify-between gap-2 font-mono text-[10px] uppercase tracking-widest text-neutral-400">
-              <span>
-                Slide // {provinceAt(selectedAlbum.lng, selectedAlbum.lat)}
-              </span>
+        {preview && (
+          <Link
+            href={`/${titleToSlug(preview.title)}`}
+            className="pointer-events-auto mb-3 ml-auto mr-8 block w-60 border border-line bg-surface p-3 shadow-xl hover:border-accent max-sm:hidden"
+          >
+            <div className="mb-2 flex justify-between gap-2 font-mono text-xs md:text-sm uppercase tracking-widest text-muted">
+              <span>{provinceAt(preview.lng, preview.lat)}</span>
               <span className="shrink-0">
-                {photoCount(selectedAlbum.photoCount)}
+                {photoCount(preview.photoCount)}
               </span>
             </div>
-            <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border border-white/10 bg-black">
-              {selectedAlbum.cover ? (
-                <img
-                  src={selectedAlbum.cover}
-                  alt={selectedAlbum.title}
-                  className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                />
-              ) : (
-                <span className="font-mono text-[10px] uppercase tracking-widest text-neutral-600">
-                  No frames yet
-                </span>
-              )}
-            </div>
-            <p className="mt-3 font-serif text-2xl tracking-tight">
-              {selectedAlbum.title}
+            {preview.previews.length > 0 ? (
+              <div className="grid grid-cols-2 gap-1">
+                {preview.previews.map(src => (
+                  <img
+                    key={src}
+                    src={src}
+                    alt=""
+                    className="aspect-square w-full bg-page object-cover"
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="bg-page py-8 text-center font-mono text-xs uppercase tracking-widest text-muted">
+                No frames yet
+              </p>
+            )}
+            <p className="mt-3 font-serif text-xl tracking-tight md:text-2xl">
+              {preview.title}
             </p>
-            <Link
-              href={`/${titleToSlug(selectedAlbum.title)}`}
-              className="font-mono text-[11px] uppercase tracking-wider text-amber-400 hover:text-amber-300"
-            >
-              Open archive →
-            </Link>
-          </aside>
+            <span className="font-mono text-xs uppercase tracking-wider text-accent md:text-sm">
+              Open district →
+            </span>
+          </Link>
         )}
 
         {/* phones get a slim strip so the map stays visible */}
         {selectedAlbum && (
-          <aside className="pointer-events-auto flex items-center gap-3 border-t border-white/15 bg-[#111317] p-2 text-white sm:hidden">
+          <Link
+            href={`/${titleToSlug(selectedAlbum.title)}`}
+            className="sheet-up pointer-events-auto flex items-center gap-3 border-t border-line bg-surface/[0.97] p-2 sm:hidden"
+          >
             {selectedAlbum.cover && (
               <img
                 src={selectedAlbum.cover}
                 alt=""
-                className="h-16 w-20 shrink-0 object-cover"
+                className="h-16 w-20 shrink-0 object-contain"
               />
             )}
-            <div className="min-w-0 grow">
-              <p className="truncate font-serif text-xl">
+            <span className="min-w-0 grow">
+              <span className="block truncate font-serif text-xl">
                 {selectedAlbum.title}
-              </p>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-neutral-400">
+              </span>
+              <span className="block font-mono text-xs uppercase tracking-widest text-muted">
                 {photoCount(selectedAlbum.photoCount)}
-              </p>
-            </div>
-            <Link
-              href={`/${titleToSlug(selectedAlbum.title)}`}
-              className="shrink-0 px-2 font-mono text-xs uppercase text-amber-400"
-            >
+              </span>
+            </span>
+            <span className="shrink-0 px-2 font-mono text-xs uppercase text-accent">
               Open →
-            </Link>
-          </aside>
+            </span>
+          </Link>
         )}
 
-        <div className="border-t border-ink/10 bg-page/85 backdrop-blur-md">
-          <div className="no-scrollbar pointer-events-auto flex overflow-x-auto whitespace-nowrap border-b border-ink/10 px-3 xl:justify-center">
+        {/* slightly see-through: a solid bar made the map lose its top strip in testing */}
+        <div className="bg-surface/[0.97]">
+          <div data-strip className="no-scrollbar relative pointer-events-auto flex touch-pan-x overflow-x-auto whitespace-nowrap px-3 [justify-content:safe_center]">
             {frame(undefined, 'All Nepal')}
             {albums.map((album, i) =>
               frame(album.title, album.title, i, album.photoCount)
             )}
           </div>
-          <div className="px-6 py-2.5 sm:px-8">
+          <div className="px-6 pb-5 pt-3 sm:px-8">
             <SiteFooter
               hint={
-                <span className="font-mono">
-                  Drag to orbit •{' '}
-                  <span className="sm:hidden">Pinch</span>
-                  <span className="max-sm:hidden">Scroll</span> to zoom
+                <span className="font-mono text-ink">
+                  {readout ?? (
+                    <span
+                      className={`transition-opacity duration-700 ${touched ? 'opacity-0' : ''}`}
+                    >
+                      Drag to orbit •{' '}
+                      <span className="sm:hidden">Pinch</span>
+                      <span className="max-sm:hidden">Scroll</span> to zoom
+                    </span>
+                  )}
                 </span>
               }
             />

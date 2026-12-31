@@ -66,11 +66,11 @@ export default function Lightbox({
         touchStart.current = null;
         if (Math.abs(moved) > 50) step(moved < 0 ? 1 : -1);
       }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page/95 p-4 backdrop-blur-md md:p-10"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page/95 p-4 md:p-10"
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="flex w-full max-w-6xl items-center justify-between gap-3 pb-4 font-mono text-[11px] uppercase tracking-widest text-ink/70"
+        className="flex w-full max-w-6xl items-center justify-between gap-3 pb-4 font-mono text-xs md:text-[13px] uppercase tracking-widest text-muted"
       >
         <span className="truncate">
           {String(currentIndex + 1).padStart(2, '0')} /{' '}
@@ -78,12 +78,12 @@ export default function Lightbox({
         </span>
         <span className="flex shrink-0 gap-4">
           <Link
-            href={`/?place=${titleToSlug(photo.location)}`}
-            className="hover:text-amber-500"
+            href={`/explore?place=${titleToSlug(photo.location)}`}
+            className="hover:text-accent"
           >
             View on map ↗
           </Link>
-          <button onClick={onClose} className="uppercase hover:text-amber-500">
+          <button onClick={onClose} className="uppercase hover:text-accent">
             Close<span className="max-sm:hidden"> [Esc]</span>
           </button>
         </span>
@@ -98,22 +98,39 @@ export default function Lightbox({
         />
       </div>
 
+      {/* filmstrip: the frames either side of this one */}
+      <div onClick={e => e.stopPropagation()} className="flex gap-1.5 pt-3">
+        {photos.map((item, i) =>
+          Math.abs(i - currentIndex) > 4 ? null : (
+            <button
+              key={item.src}
+              onClick={() => onChange(i)}
+              aria-label={`Frame ${i + 1}`}
+              aria-current={i === currentIndex}
+              className={`size-10 border sm:size-12 ${i === currentIndex ? 'border-accent' : 'border-transparent opacity-50 hover:opacity-100'} ${Math.abs(i - currentIndex) > 2 ? 'max-sm:hidden' : ''}`}
+            >
+              <img src={item.src} alt="" className="h-full w-full object-cover" />
+            </button>
+          )
+        )}
+      </div>
+
       <div
         onClick={e => e.stopPropagation()}
-        className="flex w-full max-w-6xl items-center justify-between pt-4 font-mono text-[11px] uppercase tracking-widest"
+        className="flex w-full max-w-6xl items-center justify-between pt-3 font-mono text-xs md:text-[13px] uppercase tracking-widest"
       >
         <button
           onClick={() => step(-1)}
-          className="uppercase text-ink/65 hover:text-amber-500"
+          className="shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
         >
           ← Prev
         </button>
-        <span className="truncate px-4 text-center text-ink/55">
+        <span className="truncate px-4 text-center text-muted">
           {photo.caption || photo.location}
         </span>
         <button
           onClick={() => step(1)}
-          className="uppercase text-ink/65 hover:text-amber-500"
+          className="shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
         >
           Next →
         </button>

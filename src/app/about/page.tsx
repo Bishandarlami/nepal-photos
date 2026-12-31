@@ -1,9 +1,15 @@
 import fs from 'fs';
 import path from 'path';
+import type { Metadata } from 'next';
 import { contactLinks, site } from '@/data/site';
+import { about } from '@/data/text';
 import { PageShell } from '@/lib/gallery/page-shell';
 
 const PORTRAIT = 'images/bishan.jpg';
+
+export const metadata: Metadata = {
+  title: `About — ${site.name}`
+};
 
 export default function About() {
   const hasPortrait = fs.existsSync(
@@ -12,9 +18,9 @@ export default function About() {
 
   return (
     <PageShell>
-      <section className="mx-auto grid min-h-[calc(100vh-200px)] max-w-4xl content-center items-center gap-10 py-12 md:grid-cols-2 md:gap-14">
-        <figure>
-          <div className="grid aspect-[4/5] w-full place-items-center overflow-hidden border border-ink/15 bg-ink/5">
+      <section className="mx-auto grid max-w-5xl items-start gap-8 py-4 md:grid-cols-[2fr_3fr] md:gap-12">
+        <figure className="w-full max-w-[280px] md:sticky md:top-8 md:max-w-none">
+          <div className="grid aspect-[3/4] w-full md:aspect-[4/5] place-items-center overflow-hidden border border-line bg-surface">
             {hasPortrait ? (
               <img
                 src={`${process.env.BASE_PATH ?? ''}/${PORTRAIT}`}
@@ -22,29 +28,42 @@ export default function About() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <p className="px-6 text-center font-mono text-[11px] text-ink/40">
+              <p className="px-6 text-center font-mono text-xs text-muted">
                 Add your portrait as public/{PORTRAIT}
               </p>
             )}
           </div>
-          <figcaption className="mt-2 font-mono text-[10px] uppercase tracking-widest text-ink/50">
-            Fig. 00 // Kathmandu, Nepal
+          <figcaption className="mt-2 font-mono text-xs uppercase tracking-widest text-muted md:text-[13px]">
+            Fig. 00 — Kathmandu, Nepal
           </figcaption>
         </figure>
 
         <div>
-          <h1 className="font-serif text-3xl leading-[1.1] tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="font-serif text-4xl leading-[1.05] tracking-tight md:text-5xl">
             {site.name}
           </h1>
-          <p className="mt-6 text-lg text-ink/80">{site.bio}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-5 border-t border-line">
+            {about
+              .filter(part => part.text)
+              .map((part, i) => (
+                <section key={part.title} className="grid gap-1 border-b border-line py-4 lg:grid-cols-[11rem_1fr] lg:gap-6">
+                  <h2 className="font-mono text-xs uppercase tracking-wider text-muted md:text-[13px] lg:pt-1.5">
+                    {String(i + 1).padStart(2, '0')} / {part.title}
+                  </h2>
+                  <p className="text-base leading-relaxed md:text-lg">
+                    {part.text}
+                  </p>
+                </section>
+              ))}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
             {contactLinks.map(([text, href]) => (
               <a
                 key={text}
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="border border-ink/15 px-4 py-2 font-mono text-xs uppercase tracking-wider hover:border-amber-500"
+                className="border border-line px-4 py-2.5 font-mono text-xs uppercase tracking-wider hover:border-accent md:text-sm"
               >
                 {text}
               </a>

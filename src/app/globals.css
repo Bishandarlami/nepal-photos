@@ -3,14 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --page: 10 11 13; /* #0A0B0D */
-  --ink: 242 240 236; /* #F2F0EC */
+  --page: 25 25 24; /* #191918 */
+  --surface: 36 35 33; /* #242321 */
+  --ink: 242 239 231; /* #F2EFE7 */
+  --muted: 181 176 164; /* #B5B0A4 */
+  --line: 46 45 42; /* #2E2D2A */
+  --accent: 209 106 78; /* #D16A4E */
   color-scheme: dark;
 }
 :root[data-theme='light'] {
-  --page: 244 242 237; /* #F4F2ED */
-  --ink: 24 24 27;
+  --page: 242 239 231; /* #F2EFE7 */
+  --surface: 233 228 218; /* #E9E4DA */
+  --ink: 36 35 33; /* #242321 */
+  --muted: 85 82 74; /* #55524A */
+  --line: 222 217 207; /* #DED9CF */
+  --accent: 198 83 56; /* #C65338 */
   color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -18,8 +30,8 @@ body {
 }
 
 ::selection {
-  background: #f59e0b;
-  color: #0b0c0e;
+  background: rgb(var(--accent));
+  color: #fff;
 }
 
 .no-scrollbar {
@@ -40,3 +52,18 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+
+/* the map's preview sheet on phones */
+.sheet-up {
+  animation: sheet-up 0.25s ease-out;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-up {
+    animation: none;
+  }
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import '@fontsource-variable/plus-jakarta-sans';
-import '@fontsource-variable/jetbrains-mono';
-import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource-variable/inter';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/instrument-serif/400.css';
 import { site } from '@/data/site';
 import './globals.css';
 
@@ -50,7 +50,7 @@ export default function RootLayout({
         {/* viewfinder corner marks */}
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-0 z-40 font-mono text-[10px] text-ink opacity-25"
+          className="pointer-events-none fixed inset-0 z-40 font-mono text-xs text-ink opacity-25"
         >
           <span className="absolute left-3 top-3">+</span>
           <span className="absolute right-3 top-3">+</span>
