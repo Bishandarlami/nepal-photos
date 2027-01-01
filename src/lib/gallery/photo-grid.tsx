@@ -21,6 +21,7 @@ export function PhotoGrid({
         {photos.map((photo, index) => (
           <div key={photo.url} className="mb-6 break-inside-avoid">
             <PhotoTile
+              quiet
               photo={photo}
               number={index + 1}
               onOpen={() => onOpen(index)}

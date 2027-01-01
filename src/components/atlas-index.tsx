@@ -53,7 +53,7 @@ export function AtlasIndex({
           in 3D.
         </p>
         <Link
-          href="/explore"
+          href="/explore?view=atlas"
           className={`mt-5 inline-block border border-ink px-4 py-2.5 hover:border-accent hover:text-accent font-mono text-xs uppercase tracking-wider md:text-sm`}
         >
           Launch interactive 3D map ↗
@@ -65,7 +65,7 @@ export function AtlasIndex({
               <Link
                 href={`/${place.slug}`}
                 {...light(place.title)}
-                className={`flex min-h-[48px] items-center gap-4 py-2 md:min-h-0 md:items-baseline ${on === place.title ? 'text-accent' : ''}`}
+                className={`-mx-2 flex min-h-[48px] items-center gap-4 px-2 py-2 transition-colors md:min-h-0 md:items-baseline ${on === place.title ? 'bg-surface text-accent' : ''}`}
               >
                 <span className="font-mono text-xs text-muted md:text-sm">
                   {String(i + 1).padStart(2, '0')}

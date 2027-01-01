@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { contactLinks, site } from '@/data/site';
-import type { Theme } from './theme';
 
 const NAV = [
   ['/', 'Home'],
@@ -12,17 +11,11 @@ const NAV = [
   ['/about', 'About']
 ] as const;
 
-export function SiteHeader({
-  theme,
-  onToggleTheme
-}: {
-  theme: Theme;
-  onToggleTheme: () => void;
-}) {
+export function SiteHeader() {
   const path = usePathname();
   return (
     <header className="pointer-events-none relative z-30 border-b border-line">
-      {/* phones: name and theme on top, the four links on their own row */}
+      {/* phones: name on top, the four links on their own row */}
       <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-x-3 px-5 pt-3 md:flex-nowrap md:gap-x-7 md:px-10 md:py-5">
         <Link
           href="/"
@@ -46,18 +39,6 @@ export function SiteHeader({
             );
           })}
         </nav>
-
-        <button
-          onClick={onToggleTheme}
-          className="pointer-events-auto flex h-10 items-center gap-2 rounded-sm border border-line px-3.5 py-2 hover:border-accent"
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        >
-          <span aria-hidden>{theme === 'dark' ? '☀' : '☾'}</span>
-          <span className="font-mono text-xs uppercase tracking-wider">
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </span>
-        </button>
       </div>
     </header>
   );

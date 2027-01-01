@@ -4,23 +4,24 @@ import { useEffect, useState } from 'react';
 
 export type Theme = 'dark' | 'light';
 
+const DARK = '(prefers-color-scheme: dark)';
+
+const read = (): Theme =>
+  typeof window !== 'undefined' && window.matchMedia(DARK).matches
+    ? 'dark'
+    : 'light';
+
+/** follows the visitor's device setting, including live changes */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>(read);
 
   useEffect(() => {
-    setTheme(
-      document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-    );
+    const media = window.matchMedia(DARK);
+    const update = () => setTheme(read());
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, []);
 
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem('theme', next);
-    } catch {}
-    setTheme(next);
-  };
-
-  return { theme, toggle };
+  return theme;
 }

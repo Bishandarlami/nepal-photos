@@ -8,6 +8,7 @@ export interface LightboxPhoto {
   src: string;
   alt?: string;
   location: string;
+  year?: string;
   caption?: string;
 }
 
@@ -66,15 +67,16 @@ export default function Lightbox({
         touchStart.current = null;
         if (Math.abs(moved) > 50) step(moved < 0 ? 1 : -1);
       }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page/95 p-4 md:p-10"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page p-4 md:p-10"
     >
       <div
         onClick={e => e.stopPropagation()}
         className="flex w-full max-w-6xl items-center justify-between gap-3 pb-4 font-mono text-xs md:text-[13px] uppercase tracking-widest text-muted"
       >
-        <span className="truncate">
+        <span className="min-w-0">
           {String(currentIndex + 1).padStart(2, '0')} /{' '}
           {String(photos.length).padStart(2, '0')} — {photo.location}
+          {photo.year && ` · ${photo.year}`}
         </span>
         <span className="flex shrink-0 gap-4">
           <Link
@@ -115,22 +117,28 @@ export default function Lightbox({
         )}
       </div>
 
+      {photo.caption && (
+        <p
+          onClick={e => e.stopPropagation()}
+          className="w-full max-w-6xl pt-3 text-center font-mono text-xs uppercase tracking-widest text-muted md:text-[13px]"
+        >
+          {photo.caption}
+        </p>
+      )}
+
       <div
         onClick={e => e.stopPropagation()}
-        className="flex w-full max-w-6xl items-center justify-between pt-3 font-mono text-xs md:text-[13px] uppercase tracking-widest"
+        className="flex w-full max-w-6xl items-center justify-between font-mono text-xs uppercase tracking-widest md:text-[13px]"
       >
         <button
           onClick={() => step(-1)}
-          className="shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
+          className="min-h-[44px] shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
         >
           ← Prev
         </button>
-        <span className="truncate px-4 text-center text-muted">
-          {photo.caption || photo.location}
-        </span>
         <button
           onClick={() => step(1)}
-          className="shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
+          className="min-h-[44px] shrink-0 whitespace-nowrap uppercase text-muted hover:text-accent"
         >
           Next →
         </button>

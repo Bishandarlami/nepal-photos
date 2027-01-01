@@ -2,28 +2,26 @@
 
 /** the short statement near the bottom of the landing page */
 export const statement = [
-  'I organize my work by place rather than chronology—so anyone looking for a specific corner of Nepal can go straight there.'
+  "Growing up around my father's cameras, I started documenting Nepal district by district in 2023—so anyone visiting can explore real places across the country."
 ];
 
 /** the About page */
 export const about = [
   {
-    title: 'The photographer',
-    // add how and when you started
-    text: "I'm a photographer based in Kathmandu."
+    title: 'Background',
+    text: "I'm a photographer based in Kathmandu. My father is a photographer, so I've been around cameras my entire life. Since 2023, I've been documenting Nepal with older cameras and phones—drawn to street life, mountain terrain, architecture, and quiet everyday moments."
   },
   {
     title: 'Why a geographical archive',
-    text: 'I organised the work by place instead of a timeline, so that anyone can go straight to the part of Nepal they know or want to see.'
+    text: 'Instead of organizing photographs by timeline, I index every frame by district so anyone visiting or exploring Nepal can easily find real places to visit and see what each region looks like firsthand.'
   },
   {
-    title: 'Approach and subjects',
-    text: 'Street life, mountain landscapes, architecture and quiet everyday moments.'
+    title: 'Equipment',
+    text: 'Canon EOS 7D · Canon EOS 70D · Sony A77 · Nikon D4 · Sony RX100 (alongside older mobile cameras)'
   },
   {
-    title: 'Gear',
-    // your camera and lenses, e.g. 'Sony A6400 with a 35mm lens'
-    text: ''
+    title: 'Ongoing work & inquiries',
+    text: "I'm building this archive as I travel—preserving the places, streets, and moments I encounter across Nepal outside of social media feeds. I'm also open to documentary commissions, print inquiries, and collaborations via email."
   }
 ];
 

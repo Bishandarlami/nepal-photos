@@ -47,7 +47,8 @@ export function AllPhotos({
 
   return (
     <div>
-      <div className="no-scrollbar mx-auto mb-4 flex max-w-7xl overflow-x-auto whitespace-nowrap border-b border-line">
+      {/* one scrolling row with a faded edge; on wide screens the pills wrap */}
+      <div className="no-scrollbar mx-auto mb-4 flex max-w-7xl overflow-x-auto whitespace-nowrap border-b border-line pr-10 [-webkit-mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] lg:flex-wrap lg:overflow-visible lg:pr-0 lg:[-webkit-mask-image:none] lg:[mask-image:none]">
         {[undefined, ...places].map(name => {
           const count = name
             ? photos.filter(p => p.place === name).length

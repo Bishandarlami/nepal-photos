@@ -41,6 +41,46 @@ const WIDE_LABELS: Record<string, number[]> = {
   Chitwan: [-6, 46]
 };
 
+/**
+ * The /explore preview: every name is always on, placed by hand so none
+ * overlap. Each value is the centre of the name tag, in pixels from its pin.
+ */
+const PREVIEW_LABELS: Record<'wide' | 'narrow', Record<string, number[]>> = {
+  wide: {
+    Pokhara: [-60, -34],
+    Gorkha: [5, -62],
+    Tanahun: [-85, 8],
+    Chitwan: [-40, 52],
+    'Kathmandu Valley': [32, 100],
+    Sindhupalchowk: [60, -68],
+    Solukhumbu: [68, 30]
+  },
+  // phones: the map is small, so the names fan out above and below it
+  narrow: {
+    Pokhara: [-75, -50],
+    Gorkha: [-8, -53],
+    Tanahun: [-100, 53],
+    Chitwan: [-28, 71],
+    'Kathmandu Valley': [-29, 118],
+    Sindhupalchowk: [18, -100],
+    Solukhumbu: [2, 51]
+  }
+};
+
+/** where a name tag is anchored on screen, snapped to whole pixels */
+const anchorPoint = new THREE.Vector3();
+function wholePixels(
+  object: THREE.Object3D,
+  camera: THREE.Camera,
+  size: { width: number; height: number }
+) {
+  anchorPoint.setFromMatrixPosition(object.matrixWorld).project(camera);
+  return [
+    Math.round(((anchorPoint.x + 1) * size.width) / 2),
+    Math.round(((1 - anchorPoint.y) * size.height) / 2)
+  ];
+}
+
 const COLORS = {
   dark: {
     land: '#2b2a27',
@@ -163,6 +203,7 @@ function PinMarker({
   spot,
   active,
   cluster,
+  preview,
   note,
   colors,
   onHover,
@@ -171,6 +212,8 @@ function PinMarker({
   spot: Spot;
   active: boolean;
   cluster?: boolean;
+  /** the small map on /explore has no header or dock to avoid */
+  preview?: boolean;
   /** extra words on the name tag */
   note?: string;
   colors: Colors;
@@ -218,7 +261,7 @@ function PinMarker({
     hitbox.current.scale.set(s * reach, height * s * 2, s * reach);
 
     // hide a name tag once it would reach into the header or the dock
-    if (label.current) {
+    if (label.current && !preview) {
       const tag = label.current.getBoundingClientRect();
       const header = document.querySelector('header')!.getBoundingClientRect();
       label.current.style.visibility =
@@ -238,11 +281,38 @@ function PinMarker({
   };
   useEffect(() => () => void (document.body.style.cursor = 'auto'), []);
 
-  const showTag = !phone || active || near || spot.title in PHONE_LABELS;
+  const showTag =
+    preview || !phone || active || near || spot.title in PHONE_LABELS;
   // in the wide view the central names are pushed apart so they don't crowd
-  const [tagX, tagY] = near
-    ? spot.label
-    : ((phone ? PHONE_LABELS : WIDE_LABELS)[spot.title] ?? spot.label);
+  // the preview's offsets never change with the camera or the pointer
+  const [tagX, tagY] = preview
+    ? (PREVIEW_LABELS[phone ? 'narrow' : 'wide'][spot.title] ?? [0, -30])
+    : near
+      ? spot.label
+      : ((phone ? PHONE_LABELS : WIDE_LABELS)[spot.title] ?? spot.label);
+
+  const tag = (
+    <button
+      ref={label}
+      onClick={() => onSelect(spot.title)}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
+      style={
+        preview ? { left: tagX, top: tagY } : { translate: `${tagX}px ${tagY}px` }
+      }
+      className={`pointer-events-auto -translate-y-1/2 whitespace-nowrap border bg-[#242321] px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-[#F2EFE7]
+        ${preview ? 'absolute w-max -translate-x-1/2' : ''}
+        ${active ? 'border-accent' : 'border-white/40'}
+        ${showTag ? '' : 'hidden'}`}
+    >
+      {spot.title}
+      {note && (
+        <span className={`ml-1.5 text-white/60 ${preview ? '' : 'max-sm:hidden'}`}>
+          {note}
+        </span>
+      )}
+    </button>
+  );
 
   return (
     <group position={anchor}>
@@ -273,24 +343,28 @@ function PinMarker({
 
       {/* the wrapper must not catch the mouse, or it covers the pin */}
       <Html
-        position-y={height + 0.07}
+        // in the preview the anchor is the pin head, so a line can reach it
+        position-y={preview ? 0.13 : height + 0.07}
+        calculatePosition={preview ? wholePixels : undefined}
         center
         zIndexRange={[10, 0]}
         style={{ pointerEvents: 'none' }}
       >
-        <button
-          ref={label}
-          onClick={() => onSelect(spot.title)}
-          onMouseEnter={enter}
-          onMouseLeave={leave}
-          style={{ translate: `${tagX}px ${tagY}px` }}
-          className={`pointer-events-auto -translate-y-1/2 whitespace-nowrap border bg-[#242321] px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-[#F2EFE7]
-            ${active ? 'border-accent' : 'border-white/40'}
-            ${showTag ? '' : 'hidden'}`}
-        >
-          {spot.title}
-          {note && <span className="ml-1.5 text-white/60 max-sm:hidden">{note}</span>}
-        </button>
+        {preview ? (
+          <div className="relative h-0 w-0">
+            <svg
+              aria-hidden
+              width="1"
+              height="1"
+              className="absolute left-0 top-0 overflow-visible text-muted"
+            >
+              <line x2={tagX} y2={tagY} stroke="currentColor" />
+            </svg>
+            {tag}
+          </div>
+        ) : (
+          tag
+        )}
       </Html>
     </group>
   );
@@ -366,10 +440,12 @@ function Arc({ from, to, color }: { from: Spot; to: Spot; color: string }) {
 function CameraRig({
   target,
   resetKey,
+  preview,
   onSplit
 }: {
   target?: Spot;
   resetKey: number;
+  preview?: boolean;
   onSplit: (split: boolean) => void;
 }) {
   const camera = useThree(state => state.camera);
@@ -392,7 +468,8 @@ function CameraRig({
       const width = size.width < 640 ? 8.1 : 9.4;
       const distance = Math.max(
         width / 2 / (Math.tan(halfFov) * (size.width / size.height)),
-        7.5
+        // the framed preview can sit closer, it has no header or dock over it
+        preview ? 6.6 : 7.5
       );
       flight.current = {
         position: new THREE.Vector3(0, distance * 0.8, distance * 0.6),
@@ -431,17 +508,32 @@ function CameraRig({
   return null;
 }
 
-function NepalMap({ albums }: { albums: Array<Album> }) {
+function NepalMap({
+  albums,
+  preview: isPreview,
+  initialPlace,
+  onOpen,
+  onBack
+}: {
+  albums: Array<Album>;
+  /** a still map inside the /explore overview; clicking a place calls onOpen */
+  preview?: boolean;
+  /** slug from ?place= */
+  initialPlace?: string | null;
+  onOpen?: (title: string) => void;
+  onBack?: () => void;
+}) {
   const router = useRouter();
-  const { theme, toggle } = useTheme();
+  const theme = useTheme();
   const colors = COLORS[theme];
 
   const [hoveredTitle, setHoveredTitle] = useState<string>();
   // "View on map" in the photo viewer arrives with ?place=pokhara
-  const [selectedTitle, setSelectedTitle] = useState<string | undefined>(() => {
-    const place = new URLSearchParams(window.location.search).get('place');
-    return albums.find(album => titleToSlug(album.title) === place)?.title;
-  });
+  const [selectedTitle, setSelectedTitle] = useState<string | undefined>(() =>
+    [...albums.map(album => album.title), VALLEY].find(
+      title => titleToSlug(title) === initialPlace
+    )
+  );
   const [hoveredProvince, setHoveredProvince] = useState<string>();
   const [resetKey, setResetKey] = useState(0);
   const [split, setSplit] = useState(false);
@@ -495,7 +587,9 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
 
   // first click flies there, a second click opens the photos
   const select = (title: string) => {
-    if (title === selectedTitle && title !== VALLEY) {
+    if (isPreview) {
+      onOpen?.(title);
+    } else if (title === selectedTitle && title !== VALLEY) {
       router.push(`/${titleToSlug(title)}`);
     } else {
       setSelectedTitle(title);
@@ -510,7 +604,9 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
     );
     const next =
       inside[(inside.findIndex(a => a.title === selectedTitle) + 1) % inside.length];
-    if (next) setSelectedTitle(next.title);
+    if (!next) return;
+    if (isPreview) onOpen?.(next.title);
+    else setSelectedTitle(next.title);
   };
 
   // keep the chosen place in view in the sideways-scrolling strip
@@ -556,7 +652,12 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
   };
 
   return (
-    <section className="relative h-svh overflow-hidden">
+    <section
+      className={`relative overflow-hidden ${
+        // the still map must not swallow page scrolling on touch screens
+        isPreview ? 'h-full [&_*]:!touch-pan-y' : 'h-svh'
+      }`}
+    >
       <div className="absolute inset-0">
         <Canvas flat camera={{ fov: 35, position: [0, 9, 7] }}>
           <ambientLight intensity={theme === 'dark' ? 1.5 : 2} />
@@ -592,6 +693,7 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
               }
               active={spot.title === active?.title}
               colors={colors}
+              preview={isPreview}
               onHover={setHoveredTitle}
               onSelect={select}
             />
@@ -605,9 +707,10 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
             />
           ))}
           {active && <Rings spot={active} color={colors.accent} />}
-          <CameraRig target={selected} resetKey={resetKey} onSplit={setSplit} />
+          <CameraRig target={selected} resetKey={resetKey} preview={isPreview} onSplit={setSplit} />
           <OrbitControls
             makeDefault
+            enabled={!isPreview}
             onStart={() => setTouched(true)}
             enablePan={false}
             minDistance={1.2}
@@ -619,10 +722,20 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
         </Canvas>
       </div>
 
+      {!isPreview && (
+        <>
       {/* The wrappers let clicks and drags through to the map behind */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 [&>header]:bg-page/[0.97]">
-        <SiteHeader theme={theme} onToggleTheme={toggle} />
-        <div className="flex justify-end px-5 pt-3 md:px-10">
+        <SiteHeader />
+        <div className="flex flex-wrap justify-end gap-2 px-5 pt-3 md:px-10">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="pointer-events-auto border border-line bg-surface px-3.5 py-2 font-mono text-xs uppercase tracking-widest hover:border-accent"
+            >
+              ← Back to overview
+            </button>
+          )}
           <button
             onClick={reset}
             className="pointer-events-auto border border-line bg-surface px-3.5 py-2 font-mono text-xs uppercase tracking-widest hover:border-accent"
@@ -723,6 +836,8 @@ function NepalMap({ albums }: { albums: Array<Album> }) {
           </div>
         </div>
       </div>
+        </>
+      )}
     </section>
   );
 }

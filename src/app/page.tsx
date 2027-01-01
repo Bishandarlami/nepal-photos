@@ -6,6 +6,8 @@ import { home } from '@/data/home';
 import { contactLinks, site } from '@/data/site';
 import { statement } from '@/data/text';
 import { FadeImg } from '@/components/fade-img';
+import { PlateButton, PlateViewer } from '@/components/plate-viewer';
+import { toSlides } from '@/lib/gallery/photo-tile';
 import { getAlbums, getAllPhotos } from '@/lib/api';
 import { titleToSlug } from '@/lib/api/slug';
 import { PageShell } from '@/lib/gallery/page-shell';
@@ -125,6 +127,12 @@ export default async function Landing() {
     path.join(process.cwd(), 'public', PORTRAIT)
   );
 
+  // the lead photograph and the plates share one viewer
+  const shown = Array.from(new Set([hero, ...plates])).flatMap(p =>
+    p ? [p] : []
+  );
+  const slideOf = (photo: Photo) => shown.findIndex(p => p.url === photo.url);
+
   const plate = (photo: Plate, i: number, lead = false) => {
     const album = albums.find(a => a.title === photo.place)!;
     const where = album.valley
@@ -145,19 +153,25 @@ export default async function Landing() {
               : 'md:self-end md:pl-8'
         }
       >
-        <Link
-          href={`/${titleToSlug(photo.place)}`}
-          className={`relative block overflow-hidden bg-surface ${lead ? 'aspect-[4/5] md:aspect-auto md:flex-1' : 'aspect-[3/2]'}`}
+        <PlateButton
+          index={slideOf(photo)}
+          label={`Open plate ${i + 1}, ${photo.place}, full size`}
+          className={`relative block w-full overflow-hidden bg-surface ${lead ? 'aspect-[4/5] md:aspect-auto md:flex-1' : 'aspect-[3/2]'}`}
         >
           <FadeImg
             src={photo.url}
             alt={photo.caption || `Photograph from ${photo.place}`}
             className="absolute inset-0 h-full w-full object-cover hover:scale-[1.02]"
           />
-        </Link>
+        </PlateButton>
         <figcaption className="mt-2">
           <p className={`font-medium ${label}`}>
-            Plate {String(i + 1).padStart(2, '0')} — {where}
+            <Link
+              href={`/${titleToSlug(photo.place)}`}
+              className="hover:text-accent"
+            >
+              Plate {String(i + 1).padStart(2, '0')} — {where} →
+            </Link>
           </p>
           {photo.caption && (
             <p className="mt-1 font-serif text-xl">{photo.caption}</p>
@@ -172,6 +186,7 @@ export default async function Landing() {
 
   return (
     <PageShell bare>
+      <PlateViewer slides={toSlides(shown)}>
       {/* masthead, then the lead photograph */}
       <section className={rule}>
         <div
@@ -186,7 +201,7 @@ export default async function Landing() {
               were made.
             </p>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
-              <Link href="/explore" className={arrowLink}>
+              <Link href="/explore?view=atlas" className={arrowLink}>
                 Open 3D atlas →
               </Link>
               {photos.length > 0 && (
@@ -202,11 +217,17 @@ export default async function Landing() {
       <section className={rule}>
         <figure className={`pb-8 pt-6 ${frame}`}>
           {hero ? (
-            <FadeImg
-              src={hero.url}
-              alt={`Photograph from ${hero.place}`}
-              className="aspect-[4/3] w-full bg-surface object-cover md:aspect-auto md:h-[66svh] md:min-h-[380px]"
-            />
+            <PlateButton
+              index={slideOf(hero)}
+              label={`Open the lead photograph from ${hero.place} full size`}
+              className="block w-full"
+            >
+              <FadeImg
+                src={hero.url}
+                alt={`Photograph from ${hero.place}`}
+                className="aspect-[4/3] w-full bg-surface object-cover md:aspect-auto md:h-[66svh] md:min-h-[380px]"
+              />
+            </PlateButton>
           ) : (
             <p className="bg-surface px-10 py-40 text-center text-muted">
               Add photos to public/pictures to fill this page.
@@ -311,6 +332,7 @@ export default async function Landing() {
           </dl>
         </div>
       </section>
+      </PlateViewer>
     </PageShell>
   );
 }

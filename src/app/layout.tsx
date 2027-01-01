@@ -31,19 +31,13 @@ export const metadata: Metadata = {
   }
 };
 
-// runs before the page paints, so a saved light theme doesn't flash dark
-const themeScript = `try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}`;
-
 export default function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="en">
       <body>
         {/* 35mm film grain */}
         <div aria-hidden className="film-grain" />
